@@ -1,3 +1,8 @@
+## 0.3.1
+
+- **No change to the integration.** The automatic tests now keep habluetooth below version 10. Version 10
+  removed something Home Assistant's test tools patch before every test, so every test run failed.
+
 ## 0.3.0
 
 - **Pause and resume.** `egg_track.pause` and `egg_track.resume` leave days out of the averages, the
