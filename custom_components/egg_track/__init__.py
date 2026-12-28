@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 from pathlib import Path
 
 from homeassistant.components import frontend
@@ -12,9 +13,10 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_send
-from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.event import async_track_point_in_time
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
+from homeassistant.util import dt as dt_util
 
 from .api import async_register_api
 from .const import CARD_FILENAME, CARD_URL, DOMAIN, SIGNAL_UPDATED
@@ -39,12 +41,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await store.async_load()
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {"store": store}
 
-    @callback
-    def _midnight(_now) -> None:
-        # "Today" starts again at zero at midnight even when nobody logs anything.
-        async_dispatcher_send(hass, SIGNAL_UPDATED.format(entry.entry_id))
+    # "Today" starts again at zero, and the averages move on a day, at midnight even when nobody logs anything.
+    # Each refresh books the next for the start of the following local day, which is right even where a
+    # clock change happens at midnight and that day has no 00:00.
+    cancel = [lambda: None]
 
-    entry.async_on_unload(async_track_time_change(hass, _midnight, hour=0, minute=0, second=5))
+    @callback
+    def _midnight(_now=None) -> None:
+        if _now is not None:
+            async_dispatcher_send(hass, SIGNAL_UPDATED.format(entry.entry_id))
+        tomorrow = dt_util.now().date() + timedelta(days=1)
+        cancel[0] = async_track_point_in_time(hass, _midnight, dt_util.start_of_local_day(tomorrow) + timedelta(seconds=5))
+
+    _midnight()
+    entry.async_on_unload(lambda: cancel[0]())
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

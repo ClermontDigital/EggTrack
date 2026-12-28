@@ -226,3 +226,37 @@ async def test_paused_switch_shows_and_ends_a_pause(hass, hass_ws_client):
     assert store.paused[1:] == [{"start": today.isoformat(), "end": None}]
     assert not hass.data[DOMAIN][other.entry_id]["store"].pausing
     assert hass.states.get("switch.chickens_paused").attributes["since"] == today.isoformat()
+
+
+async def test_midnight_refresh_books_the_next_night_too(hass, freezer):
+    from pytest_homeassistant.common import async_fire_time_changed
+
+    await hass.config.async_set_time_zone("Australia/Brisbane")
+    freezer.move_to("2026-10-14 23:50:00+10:00")
+    await setup_flock(hass)
+    for day in ("2026-10-15", "2026-10-16"):
+        await hass.services.async_call(DOMAIN, "set_eggs", {"eggs": 3}, blocking=True)
+        await hass.async_block_till_done()
+        assert state(hass, "sensor.chickens_eggs_today") == "3"
+        freezer.move_to(f"{day} 00:00:06+10:00")
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+        assert state(hass, "sensor.chickens_eggs_today") == "0", day
+        freezer.move_to(f"{day} 12:00:00+10:00")
+
+
+async def test_midnight_refresh_where_the_clocks_change_at_midnight(hass, freezer):
+    """Cairo's clocks go from 00:00 to 01:00 on 24 April 2026, so that day has no midnight."""
+    from pytest_homeassistant.common import async_fire_time_changed
+
+    await hass.config.async_set_time_zone("Africa/Cairo")
+    freezer.move_to("2026-04-23 23:50:00+02:00")
+    await setup_flock(hass)
+    await hass.services.async_call(DOMAIN, "set_eggs", {"eggs": 3}, blocking=True)
+    await hass.async_block_till_done()
+    assert state(hass, "sensor.chickens_eggs_today") == "3"
+    freezer.move_to("2026-04-24 01:00:06+03:00")
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert state(hass, "sensor.chickens_eggs_today") == "0"
+    assert state(hass, "sensor.chickens_eggs_yesterday") == "3"
