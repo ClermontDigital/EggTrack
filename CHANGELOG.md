@@ -1,3 +1,16 @@
+## 0.3.3
+
+- **A pause now shows.** Each flock has a **Paused** switch (`switch.chickens_paused`): on while the
+  averages are paused, with the day the pause started as its `since` attribute. Turn it on to pause that
+  flock from today, off to resume, the same as `egg_track.pause` and `egg_track.resume`. The card says
+  **Paused since** and the date, in every layout, only while a pause is still going. Before this nothing
+  showed a pause, and one that was never resumed quietly left every later day out of the averages, the
+  lay rate and the days in a row.
+- **Midnight refresh where the clocks change at midnight.** "Today" starts again at the start of each
+  local day, even on a day that has no 00:00 because the clocks go forward then. Before, the refresh
+  was missed on such a day until something was logged.
+- The card's own checks run again: their stand-in store was missing the pause list.
+
 ## 0.3.2
 
 - **No change to the integration.** The automatic tests now use Home Assistant's own test package
