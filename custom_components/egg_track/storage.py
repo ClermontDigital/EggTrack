@@ -49,6 +49,11 @@ class EggStore:
     def pausing(self) -> bool:
         return any(p.get("end") is None for p in self.paused)
 
+    @property
+    def paused_since(self) -> str | None:
+        """The first day of the pause that's still going, or None when there isn't one."""
+        return next((p["start"] for p in self.paused if p.get("end") is None), None)
+
     def paused_days(self, today: date) -> frozenset[date]:
         return engine.paused_days(self.paused, today)
 

@@ -110,6 +110,7 @@ Each flock is a device with these entities. `chickens` below is the flock's name
 | `number.chickens_eggs_today` | Today's count as a number you can set |
 | `button.chickens_add_egg` | Adds one egg to today |
 | `button.chickens_remove_egg` | Takes one egg off today |
+| `switch.chickens_paused` | On while the averages are paused. Turn it on to pause this flock from today, off to resume. Its `since` attribute is the day the pause started. |
 
 To chart eggs per day or per week without the card, use a statistics graph on the total:
 
@@ -160,6 +161,12 @@ take an optional `date` (today if left out; the day you resume is still paused) 
 ```yaml
 action: egg_track.pause
 ```
+
+A pause runs until you resume, and every day since is left out, so one that's forgotten quietly
+hides your latest days from the averages. Two things show it: each flock's **Paused** switch
+(`switch.chickens_paused`) is on, and the card says **Paused since** and the day it started. Turning
+the switch off resumes, the same as `egg_track.resume` for that flock; turning it on pauses that
+flock from today.
 
 ## Automation ideas
 
@@ -244,7 +251,7 @@ flock's config entry id; dates are `YYYY-MM-DD`.
 | Command | Fields | Returns |
 |---|---|---|
 | `egg_track/flocks` | | Each flock's `entry_id`, `name` and `hens` |
-| `egg_track/overview` | `entry_id`, `date` (optional), `days` (optional, 14) | The flock, today's date, the chosen day, the statistics, and the daily, weekly and monthly series |
+| `egg_track/overview` | `entry_id`, `date` (optional), `days` (optional, 14) | The flock, today's date, the chosen day, the statistics, `paused_since` (the day a pause that's still going started, or null) and the daily, weekly and monthly series |
 | `egg_track/days` | `entry_id`, `start`, `end` (both optional) | Days with a count or a note: `eggs` (null when there's only a note) and `note` |
 | `egg_track/add` | `entry_id`, `count` (optional, 1), `date` (optional) | The day's record |
 | `egg_track/set_day` | `entry_id`, `eggs` and/or `note`, `date` (optional) | The day's record |

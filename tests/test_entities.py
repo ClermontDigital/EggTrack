@@ -185,3 +185,44 @@ async def test_a_pause_is_kept_over_a_restart(hass):
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert hass.data[DOMAIN][entry.entry_id]["store"].pausing
+
+
+async def test_paused_switch_shows_and_ends_a_pause(hass, hass_ws_client):
+    entry = await setup_flock(hass, "Chickens", 4)
+    other = await setup_flock(hass, "Ducks", 2)
+    today = dt_util.now().date()
+    store = hass.data[DOMAIN][entry.entry_id]["store"]
+    client = await hass_ws_client(hass)
+
+    async def paused_since():
+        await client.send_json_auto_id({"type": f"{DOMAIN}/overview", "entry_id": entry.entry_id})
+        return (await client.receive_json())["result"]["paused_since"]
+
+    assert state(hass, "switch.chickens_paused") == "off"
+    assert hass.states.get("switch.chickens_paused").attributes["since"] is None
+    assert await paused_since() is None
+
+    # the pause action shows on the switch, with the day it started
+    week_ago = (today - timedelta(days=7)).isoformat()
+    await hass.services.async_call(DOMAIN, "pause", {"entry_id": entry.entry_id, "date": week_ago}, blocking=True)
+    await hass.async_block_till_done()
+    assert state(hass, "switch.chickens_paused") == "on"
+    assert hass.states.get("switch.chickens_paused").attributes["since"] == week_ago
+    assert await paused_since() == week_ago
+    assert state(hass, "switch.ducks_paused") == "off"
+
+    # off resumes: today is the last paused day, as with the resume action
+    await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.chickens_paused"}, blocking=True)
+    await hass.async_block_till_done()
+    assert state(hass, "switch.chickens_paused") == "off"
+    assert store.paused == [{"start": week_ago, "end": today.isoformat()}]
+    assert await paused_since() is None
+
+    # on pauses this flock only, from today; on again changes nothing
+    await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.chickens_paused"}, blocking=True)
+    await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.chickens_paused"}, blocking=True)
+    await hass.async_block_till_done()
+    assert state(hass, "switch.chickens_paused") == "on"
+    assert store.paused[1:] == [{"start": today.isoformat(), "end": None}]
+    assert not hass.data[DOMAIN][other.entry_id]["store"].pausing
+    assert hass.states.get("switch.chickens_paused").attributes["since"] == today.isoformat()

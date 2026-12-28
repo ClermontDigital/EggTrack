@@ -47,7 +47,7 @@ class Memory:
 
 def new_store() -> EggStore:
     store = EggStore.__new__(EggStore)      # the real class, without Home Assistant's file store behind it
-    store._store, store._lock, store.days = Memory(), asyncio.Lock(), synthetic()
+    store._store, store._lock, store.days, store.paused = Memory(), asyncio.Lock(), synthetic(), []
     return store
 
 
@@ -99,6 +99,13 @@ class Handler(BaseHTTPRequestHandler):
             self._send(json.dumps(STATE["store"].days).encode())
         elif path == "/reset":
             STATE.update(store=new_store(), log=[], fail=0)
+            self._send(b"{}")
+        elif path == "/pause":      # a pause started `back` days ago and still going; back=-1 starts tomorrow
+            back = int(self.path.split("back=")[1]) if "back=" in self.path else 3
+            asyncio.run(STATE["store"].async_pause(TODAY - timedelta(days=back)))
+            self._send(b"{}")
+        elif path == "/resume":
+            asyncio.run(STATE["store"].async_resume(TODAY))
             self._send(b"{}")
         elif path == "/fail":
             STATE["fail"] = int(self.path.split("n=")[1]) if "n=" in self.path else 1

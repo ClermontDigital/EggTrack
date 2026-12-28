@@ -71,6 +71,11 @@
       "remove_egg": {
         "name": "Remove egg"
       }
+    },
+    "switch": {
+      "paused": {
+        "name": "Paused"
+      }
     }
   },
   "services": {

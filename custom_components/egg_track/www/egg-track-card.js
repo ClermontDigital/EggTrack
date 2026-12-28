@@ -400,6 +400,9 @@ class EggTrackCard extends HTMLElement {
         </div>`;
     const problem = this._error || this._loadError;
     const error = problem ? `<div class="err" role="alert">${etEsc(problem)}</div>` : "";
+    // Only while a pause is still going, so it isn't left on by mistake: the averages skip every day since.
+    const since = this._data.paused_since;
+    const paused = since ? `<span class="paused">Paused ${since > today ? "from" : "since"} ${etShort(since)}</span>` : "";
 
     if (this._config.view === "compact") {
       const average = stats.daily_average != null ? etDec(stats.daily_average) : "–";
@@ -411,6 +414,7 @@ class EggTrackCard extends HTMLElement {
           <div class="avg" title="${etNum(stats.last_7_days)} ${etEggs(stats.last_7_days)} in the last 7 days" aria-label="${average} a day, 7-day average"><b>${average}</b><span>7-day average</span></div>
           <button class="cal-open" data-act="calendar" aria-label="Open the calendar of eggs each day" title="Eggs each day"><ha-icon icon="mdi:calendar-month"></ha-icon></button>
         </div>
+        ${paused ? `<div class="chips">${paused}</div>` : ""}
         ${error}
       </div>`;
     }
@@ -428,12 +432,13 @@ class EggTrackCard extends HTMLElement {
         ${counter}
         ${state}
         ${error}
+        ${paused ? `<div class="chips">${paused}</div>` : ""}
         ${this._tray()}
         <div class="foot"><span>${line}</span><span class="actions">${clear}</span></div>
       </div>`;
     }
 
-    const chips = [];
+    const chips = paused ? [paused] : [];
     if (stats.daily_average != null) chips.push(`<span><b>${etDec(stats.daily_average)}</b> a day, 7-day average</span>`);
     if (stats.lay_rate != null) chips.push(`<span><b>${Math.round(stats.lay_rate)}%</b> lay rate from ${flock.hens} ${flock.hens === 1 ? "hen" : "hens"}</span>`);
     if (stats.streak > 1) chips.push(`<span><b>${stats.streak}</b> days in a row</span>`);
@@ -608,6 +613,7 @@ class EggTrackCard extends HTMLElement {
     .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; }
     .chips span { background: var(--secondary-background-color); border-radius: 999px; padding: 4px 11px; font-size: 0.8rem; color: var(--secondary-text-color); }
     .chips b { color: var(--primary-text-color); font-weight: 600; }
+    .compact .chips span { padding: 2px 9px; font-size: 0.75rem; }
     .chart { display: flex; align-items: stretch; gap: 3px; height: 132px; }
     .bar { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 3px; background: none; border: 0; border-radius: 6px; padding: 2px 0; }
     .bar .v { height: 14px; font-size: 0.68rem; line-height: 14px; text-align: center; color: var(--secondary-text-color); font-variant-numeric: tabular-nums; }

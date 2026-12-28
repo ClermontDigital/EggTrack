@@ -232,6 +232,25 @@ async function main() {
     await open("theme=dark&title=" + encodeURIComponent('<img src=x onerror="window.pwned=1">'));
     check("a title with markup is shown as text", !(await p.evaluate(() => window.pwned)) && /<img/.test(await text(".title span")));
 
+    // ---- a pause shows, so it isn't left on by mistake ----------------------------------------
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const dayBack = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getDate()} ${months[d.getMonth()]}`; };
+    const reload = async () => { await p.evaluate(() => window.notify()); await sleep(300); };
+    for (const [view, qs] of [["full", "theme=dark"], ["grid", "theme=dark&view=grid"], ["compact", "theme=dark&view=compact&w=380"]]) {
+      await open(qs);
+      const before = await has(".paused");
+      await fetch(`${BASE}/pause?back=3`); await reload();
+      const shown = await text(".paused");
+      await fetch(`${BASE}/resume`); await reload();
+      check(`${view}: "Paused since" shows only while paused`, !before && shown === `Paused since ${dayBack(3)}` && !(await has(".paused")), `${before} / ${shown}`);
+    }
+    await open();
+    await fetch(`${BASE}/pause?back=-1`); await reload();
+    check("a pause that starts tomorrow says from, not since", (await text(".paused")) === `Paused from ${dayBack(-1)}`, await text(".paused"));
+    await open("theme=dark&w=300", 360, 900);
+    await fetch(`${BASE}/pause?back=40`); await reload();
+    check("narrow: the paused chip fits", await p.evaluate(() => { const c = window.card.shadowRoot.querySelector(".et"); return !!c.querySelector(".paused") && c.scrollWidth <= c.clientWidth + 1; }));
+
     await open();
     await p.evaluate(() => { window.frame = window.card.shadowRoot.querySelector("ha-card"); window.frame.dataset.styled = "yes"; });
     await click('[data-act="plus"]'); await click('[data-act="prev"]');
