@@ -122,7 +122,7 @@ async def test_remove_button_on_an_unlogged_day_does_nothing(hass):
 async def test_today_follows_home_assistants_time_zone_and_starts_again_at_midnight(hass, freezer):
     from datetime import datetime, timezone
 
-    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+    from pytest_homeassistant.common import async_fire_time_changed
 
     await hass.config.async_set_time_zone("Australia/Brisbane")          # UTC+10, no daylight saving
     freezer.move_to(datetime(2026, 10, 13, 13, 59, 50, tzinfo=timezone.utc))   # 23:59:50 on the 13th there

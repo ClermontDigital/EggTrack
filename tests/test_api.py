@@ -1,7 +1,7 @@
 """Setup and the WebSocket API the card uses."""
 from datetime import timedelta
 
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.egg_track.const import DOMAIN
 from homeassistant.core import HomeAssistant
